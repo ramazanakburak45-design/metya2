@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Site Sakini Portalı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f5f8;
+    }
+    .tab-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .tab-scroll {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.2); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .recording-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background-color: #ef4444;
+      animation: pulse-ring 1.5s infinite;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 antialiased">
+
+  <!-- Üst Duyuru Bandı -->
+  <div id="announcementBanner" class="hidden bg-amber-500 text-white text-xs sm:text-sm font-medium px-4 py-2 text-center shadow-sm">
+    <div class="max-w-3xl mx-auto flex items-center justify-center gap-2">
+      <i class="fa-solid fa-bullhorn shrink-0"></i>
+      <span id="announcementText"></span>
+    </div>
+  </div>
+
+  <!-- Üst Header (Dinamik Tema Rengi) -->
+  <header id="mainHeader" class="bg-[#00a843] text-white shadow-md sticky top-0 z-30 transition-colors duration-300">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Sol: Logo & Başlık -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-building text-lg text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="headerSiteName" class="font-bold text-base sm:text-lg leading-tight truncate">Site Yönetimi</h1>
+            <button id="quickEditNameBtn" onclick="openQuickEditModal()" title="Site Adını Düzenle" class="hidden shrink-0 w-6 h-6 rounded-md bg-white/20 hover:bg-white/30 flex items-center justify-center text-white text-xs transition">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+          </div>
+          <p id="headerSubTitle" class="text-[11px] sm:text-xs text-white/85 truncate">Site Sakini Portalı</p>
+        </div>
+      </div>
+
+      <!-- Sağ: Blok/Daire Seçici & Yönetici Butonu -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="unitSelectorBtn" onclick="openUnitModal()" class="flex items-center gap-2 bg-black/20 hover:bg-black/30 border border-white/25 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i class="fa-solid fa-door-open text-white/90"></i>
+          <span id="selectedUnitLabel" class="truncate max-w-[110px] sm:max-w-[150px]">Blok / Daire Seçiniz</span>
+          <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+        </button>
+
+        <button id="adminToggleBtn" onclick="handleAdminHeaderClick()" class="flex items-center gap-1.5 bg-white text-slate-800 hover:bg-slate-100 rounded-lg px-2.5 py-1.5 text-xs font-semibold shadow-sm transition cursor-pointer">
+          <i id="adminBtnIcon" class="fa-solid fa-user-shield text-emerald-600"></i>
+          <span id="adminBtnText" class="hidden sm:inline">Yönetici Girişi</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Alt Sekme Çubuğu -->
+    <div class="bg-black/15 border-t border-white/10">
+      <div class="max-w-3xl mx-auto px-4 flex items-center gap-1 overflow-x-auto tab-scroll">
+        <button onclick="switchTab('new')" id="tab-new" class="nav-tab flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-white text-white whitespace-nowrap transition">
+          <i class="fa-solid fa-circle-plus"></i>
+          <span>Yeni Bildirim</span>
+        </button>
+        <button onclick="switchTab('track')" id="tab-track" class="nav-tab flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/80 hover:text-white whitespace-nowrap transition">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Talep Takip</span>
+          <span id="trackCountBadge" class="hidden bg-white text-slate-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="switchTab('info')" id="tab-info" class="nav-tab flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/80 hover:text-white whitespace-nowrap transition">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Site Bilgileri</span>
+        </button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="hidden nav-tab flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-amber-200 hover:text-white whitespace-nowrap transition">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Yönetici Paneli</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bulut Bağlantı Durum Çubuğu (Sadece Bulut Aktifse veya Yönetici Modundaysa görünür) -->
+  <div id="syncStatusBar" class="hidden bg-slate-800 text-slate-200 text-[11px] px-4 py-1.5">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="syncStatusText">Yerel Mod (Sadece bu cihazda saklanır)</span>
+      </div>
+      <button onclick="switchTab('admin'); switchAdminSubTab('cloud')" class="text-emerald-400 hover:underline font-medium">Bulut Ayarları</button>
+    </div>
+  </div>
+
+  <!-- ANA İÇERİK ALANI -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== SEKME 1: YENİ BİLDİRİM ==================== -->
+    <section id="view-new" class="space-y-4">
+      <!-- Bildirim Türü Seçici -->
+      <div class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-200/80 grid grid-cols-2 gap-1.5">
+        <button type="button" id="typeComplaintBtn" onclick="setReportType('complaint')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 text-rose-600 border border-rose-200 shadow-xs transition cursor-pointer">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>Şikayet Bildirimi</span>
+        </button>
+        <button type="button" id="typeRequestBtn" onclick="setReportType('request')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 border border-transparent transition cursor-pointer">
+          <i class="fa-solid fa-lightbulb"></i>
+          <span>Öneri / Talep</span>
+        </button>
+      </div>
+
+      <!-- Fotoğraf Yükleme Kartı -->
+      <div class="bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl p-4 text-white shadow-sm">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-xl shrink-0">
+              <i class="fa-solid fa-camera"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">Fotoğraf Çek veya Galeriden Seç</h3>
+              <p class="text-xs text-white/90">Sorunu daha hızlı çözmemiz için görsel ekleyebilirsiniz (İsteğe bağlı)</p>
+            </div>
+          </div>
+          <label class="bg-white text-orange-600 hover:bg-orange-50 font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs cursor-pointer transition shrink-0">
+            <span>Görsel Seç</span>
+            <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+          </label>
+        </div>
+
+        <!-- Önizleme Alanı -->
+        <div id="photoPreviewBox" class="hidden mt-3 pt-3 border-t border-white/25 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <img id="photoPreviewImg" src="" alt="Önizleme" class="w-16 h-16 rounded-lg object-cover border-2 border-white shadow-xs" />
+            <div class="text-xs">
+              <p id="photoFileName" class="font-semibold truncate max-w-[180px] sm:max-w-[260px]">gorsel.jpg</p>
+              <p class="text-white/80">Görsel eklendi</p>
+            </div>
+          </div>
+          <button type="button" onclick="removePhoto()" class="bg-black/25 hover:bg-black/40 text-white text-xs px-2.5 py-1.5 rounded-lg transition">
+            <i class="fa-solid fa-trash-can mr-1"></i>Kaldır
+          </button>
+        </div>
+      </div>
+
+      <!-- Ana Form Kartı -->
+      <form id="reportForm" onsubmit="submitReport(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ad Soyad <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <i class="fa-solid fa-user absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="fullNameInput" required placeholder="Adınız ve Soyadınız" class="w-full pl-8 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Telefon <span class="text-slate-400 font-normal">(İsteğe Bağlı)</span></label>
+            <div class="relative">
+              <i class="fa-solid fa-phone absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="tel" id="phoneInput" placeholder="05XX XXX XX XX" class="w-full pl-8 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Mesaj & Sesli Kayıt -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label id="messageLabel" class="block text-xs font-semibold text-slate-700">Şikayet veya Öneriniz <span class="text-rose-500">*</span></label>
+            <span id="charCounter" class="text-[11px] text-slate-400">0 / 1000</span>
+          </div>
+          <div class="relative">
+            <textarea id="messageInput" rows="4" maxlength="1000" required oninput="updateCharCount()" placeholder="Lütfen konuyu detaylı bir şekilde yazınız..." class="w-full p-3 pb-12 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition resize-none"></textarea>
+
+            <!-- Ses Kayıt Çubuğu -->
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-2xs">
+              <div class="flex items-center gap-2">
+                <button type="button" id="recordBtn" onclick="toggleAudioRecording()" class="relative flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1 rounded-md transition cursor-pointer">
+                  <i id="recordIcon" class="fa-solid fa-microphone"></i>
+                  <span id="recordBtnText">Ses</span>
+                </button>
+                <span id="recordingStatus" class="text-[11px] text-slate-500">Sesli mesaj ekleyebilirsiniz</span>
+              </div>
+              <div id="audioPreviewWrap" class="hidden flex items-center gap-2">
+                <audio id="audioPlayer" controls class="h-6 w-36 sm:w-44"></audio>
+                <button type="button" onclick="clearAudioRecording()" class="text-slate-400 hover:text-rose-500 text-xs" title="Ses kaydını sil">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Site Sorumluları Hızlı İletişim Akordeonu -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <button type="button" onclick="toggleAccordion('contactsAccordion')" class="w-full flex items-center justify-between px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 text-left text-xs font-semibold text-slate-700 transition">
+            <span class="flex items-center gap-2">
+              <i class="fa-solid fa-address-book text-emerald-600"></i>
+              <span>Site Sorumluları İletişim Bilgileri</span>
+            </span>
+            <i id="contactsAccordionIcon" class="fa-solid fa-chevron-down text-slate-400 transition-transform"></i>
+          </button>
+          <div id="contactsAccordion" class="hidden p-3.5 bg-white border-t border-slate-200 space-y-2 text-xs">
+            <div id="quickContactsList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- KVKK Aydınlatma Onayı -->
+        <div class="flex items-start gap-2.5 pt-1">
+          <input type="checkbox" id="kvkkCheck" required class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+          <label for="kvkkCheck" class="text-xs text-slate-600 leading-relaxed">
+            <button type="button" onclick="openKvkkModal()" class="text-emerald-700 font-semibold underline hover:text-emerald-800">KVKK Aydınlatma Metni</button>'ni okudum, kişisel verilerimin site yönetimi tarafından talebimin sonuçlandırılması amacıyla işlenmesini onaylıyorum.
+          </label>
+        </div>
+
+        <!-- İnsan Doğrulaması (Cloudflare Turnstile Benzeri) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+          <label class="flex items-center gap-3 cursor-pointer select-none">
+            <input type="checkbox" id="humanCheck" onchange="handleHumanVerify(this)" class="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+            <span id="humanVerifyText" class="text-xs sm:text-sm font-medium text-slate-700">Gerçek kişi olduğunuzu doğrulayın</span>
+          </label>
+          <div class="flex flex-col items-end text-[10px] text-slate-400 leading-tight">
+            <span class="font-bold text-slate-500 flex items-center gap-1"><i class="fa-solid fa-shield-halved text-orange-500"></i> Güvenlik</span>
+            <span>Gizlilik • Şartlar</span>
+          </div>
+        </div>
+
+        <!-- Gönder Butonu -->
+        <button type="submit" id="submitReportBtn" class="w-full py-3 px-4 rounded-xl bg-[#00a843] hover:opacity-95 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Bildirimi Gönder</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ==================== SEKME 2: TALEP TAKİP ==================== -->
+    <section id="view-track" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-base text-slate-800">Bildirim ve Talep Takibi</h2>
+          <p class="text-xs text-slate-500">Gönderilen şikayet ve taleplerin güncel durumunu buradan izleyebilirsiniz.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="trackSearchInput" oninput="renderReportsList()" placeholder="Takip no veya isim ara..." class="w-full sm:w-52 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <div id="reportsListContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== SEKME 3: SİTE BİLGİLERİ ==================== -->
+    <section id="view-info" class="hidden space-y-4">
+      <!-- Yönetim İletişim Rehberi -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center gap-2 text-slate-800 font-bold text-sm sm:text-base border-b border-slate-100 pb-2.5">
+          <i class="fa-solid fa-phone-volume text-emerald-600"></i>
+          <h3>Yönetim ve Acil İletişim Rehberi</h3>
+        </div>
+        <div id="infoContactsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Aidat & Banka Bilgileri -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center gap-2 text-slate-800 font-bold text-sm sm:text-base border-b border-slate-100 pb-2.5">
+          <i class="fa-solid fa-building-columns text-emerald-600"></i>
+          <h3>Aidat ve Banka Hesap Bilgileri</h3>
+        </div>
+        <div id="bankInfoBox" class="text-xs sm:text-sm text-slate-600 space-y-2"></div>
+      </div>
+
+      <!-- Genel Site Kuralları & Adres -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center gap-2 text-slate-800 font-bold text-sm sm:text-base border-b border-slate-100 pb-2.5">
+          <i class="fa-solid fa-location-dot text-emerald-600"></i>
+          <h3>Site Adresi ve Genel Notlar</h3>
+        </div>
+        <div id="siteNotesBox" class="text-xs sm:text-sm text-slate-600 whitespace-pre-line leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SEKME 4: YÖNETİCİ PANELİ ==================== -->
+    <section id="view-admin" class="hidden space-y-4">
+      <!-- Yönetici Üst Bilgi & Çıkış -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+            <i class="fa-solid fa-user-shield text-lg"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-sm sm:text-base">Site Yönetim Kontrol Paneli</h2>
+            <p class="text-xs text-slate-400">Tüm site ayarlarını, talepleri ve bulut bağlantısını buradan yönetebilirsiniz.</p>
+          </div>
+        </div>
+        <button onclick="logoutAdmin()" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
+          <i class="fa-solid fa-right-from-bracket mr-1"></i>Çıkış Yap
+        </button>
+      </div>
+
+      <!-- Yönetici Alt Menü Sekmeleri -->
+      <div class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-200/80 flex items-center gap-1 overflow-x-auto tab-scroll">
+        <button onclick="switchAdminSubTab('requests')" id="asub-requests" class="admin-sub-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white whitespace-nowrap transition">
+          <i class="fa-solid fa-inbox mr-1"></i>Gelen Talepler
+        </button>
+        <button onclick="switchAdminSubTab('general')" id="asub-general" class="admin-sub-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i class="fa-solid fa-pen-to-square mr-1"></i>Site Adı & Tema
+        </button>
+        <button onclick="switchAdminSubTab('units')" id="asub-units" class="admin-sub-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i class="fa-solid fa-building mr-1"></i>Blok & Daireler
+        </button>
+        <button onclick="switchAdminSubTab('info')" id="asub-info" class="admin-sub-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i class="fa-solid fa-address-card mr-1"></i>Rehber & Aidat
+        </button>
+        <button onclick="switchAdminSubTab('cloud')" id="asub-cloud" class="admin-sub-btn px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 whitespace-nowrap transition">
+          <i class="fa-solid fa-cloud mr-1"></i>Bulut & Paylaşım
+        </button>
+      </div>
+
+      <!-- ALT SEKME A: GELEN TALEPLER YÖNETİMİ -->
+      <div id="admin-panel-requests" class="space-y-3">
+        <div id="adminReportsContainer" class="space-y-3"></div>
+      </div>
+
+      <!-- ALT SEKME B: SİTE ADI, TEMA & DUYURU -->
+      <div id="admin-panel-general" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <h3 class="font-bold text-sm text-slate-800 border-b border-slate-100 pb-2">Site Kimliği ve Görünüm Ayarları</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Site / Apartman Adı</label>
+            <input type="text" id="cfgSiteName" oninput="livePreviewSiteName()" placeholder="Örn: Yıldız Konutları" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Portal Alt Başlığı</label>
+            <input type="text" id="cfgSubTitle" oninput="livePreviewSiteName()" placeholder="Örn: Site Sakini Portalı" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tema Rengi</label>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="selectThemeColor('#00a843')" class="w-8 h-8 rounded-full bg-[#00a843] border-2 border-white ring-2 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="selectThemeColor('#0284c7')" class="w-8 h-8 rounded-full bg-[#0284c7] border-2 border-white ring-2 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="selectThemeColor('#1e293b')" class="w-8 h-8 rounded-full bg-[#1e293b] border-2 border-white ring-2 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="selectThemeColor('#7c3aed')" class="w-8 h-8 rounded-full bg-[#7c3aed] border-2 border-white ring-2 ring-slate-300 cursor-pointer"></button>
+            <button type="button" onclick="selectThemeColor('#d97706')" class="w-8 h-8 rounded-full bg-[#d97706] border-2 border-white ring-2 ring-slate-300 cursor-pointer"></button>
+            <input type="color" id="cfgThemeColor" onchange="selectThemeColor(this.value)" class="w-9 h-8 rounded cursor-pointer border border-slate-200" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Üst Duyuru Bandı (Boş bırakılırsa gizlenir)</label>
+          <input type="text" id="cfgAnnouncement" placeholder="Örn: Yarın 10:00 - 14:00 arası su kesintisi yapılacaktır." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Yönetici Giriş Şifresi</label>
+          <input type="text" id="cfgAdminPass" placeholder="Yeni yönetici şifresi" class="w-full sm:w-64 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">KVKK Aydınlatma Metni</label>
+          <textarea id="cfgKvkkText" rows="3" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <button type="button" onclick="saveGeneralSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+          <i class="fa-solid fa-floppy-disk mr-1.5"></i>Ayarları Kaydet
+        </button>
+      </div>
+
+      <!-- ALT SEKME C: BLOK & DAİRE YAPISI -->
+      <div id="admin-panel-units" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <h3 class="font-bold text-sm text-slate-800 border-b border-slate-100 pb-2">Blok ve Daire Yapılandırması</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Blok İsimleri (Virgülle ayırın)</label>
+            <input type="text" id="cfgBlocks" placeholder="Örn: A Blok, B Blok, C Blok" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Tek apartman ise sadece "Ana Bina" veya "Apartman" yazabilirsiniz.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Her Bloktaki Daire Sayısı</label>
+            <input type="number" id="cfgFlatsPerBlock" min="1" max="500" placeholder="Örn: 24" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <button type="button" onclick="saveUnitsSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+          <i class="fa-solid fa-floppy-disk mr-1.5"></i>Blok ve Daireleri Güncelle
+        </button>
+      </div>
+
+      <!-- ALT SEKME D: REHBER & AİDAT BİLGİLERİ -->
+      <div id="admin-panel-info" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <h3 class="font-bold text-sm text-slate-800 border-b border-slate-100 pb-2">İletişim Rehberi, Aidat ve Site Bilgileri</h3>
+
+        <!-- Sorumlu Ekleme -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+          <p class="text-xs font-bold text-slate-700">Yeni Yetkili / Görevli Ekle</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="newContactRole" placeholder="Görevi (Örn: Site Müdürü)" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
+            <input type="text" id="newContactName" placeholder="Ad Soyad" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
+            <div class="flex gap-2">
+              <input type="text" id="newContactPhone" placeholder="Telefon" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg" />
+              <button type="button" onclick="addContactPerson()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0 cursor-pointer">Ekle</button>
+            </div>
+          </div>
+          <div id="adminContactsList" class="space-y-1.5 pt-1"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Banka & Hesap Alıcı Adı</label>
+            <input type="text" id="cfgBankName" placeholder="Örn: Ziraat Bankası - Site Yönetimi" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">IBAN Numarası</label>
+            <input type="text" id="cfgIban" placeholder="TR00 0000 0000 0000 0000 0000 00" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Aidat Tutarı ve Açıklama</label>
+          <input type="text" id="cfgDuesNote" placeholder="Örn: Aylık aidat 750 TL olup her ayın 15'ine kadar yatırılmalıdır." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Site Adresi ve Genel Duyuru / Kurallar</label>
+          <textarea id="cfgSiteNotes" rows="3" placeholder="Site açık adresi, çöp toplama saatleri, otopark kuralları vb." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl"></textarea>
+        </div>
+
+        <button type="button" onclick="saveSiteInfoSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+          <i class="fa-solid fa-floppy-disk mr-1.5"></i>Bilgileri Kaydet
+        </button>
+      </div>
+
+      <!-- ALT SEKME E: BULUT SENKRONİZASYON & PAYLAŞIM REHBERİ -->
+      <div id="admin-panel-cloud" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+              <h3 class="font-bold text-sm text-slate-800">Çoklu Cihaz Bulut Veritabanı (Firebase Firestore)</h3>
+              <p class="text-xs text-slate-500">Tüm site sakinlerinin telefonlarından gönderdiği taleplerin ortak ekrana düşmesi için Firebase bilgilerinizi girin.</p>
+            </div>
+            <span id="cloudBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">Bağlı Değil</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">API Key (apiKey)</label>
+              <input type="text" id="fbApiKey" placeholder="AIzaSy..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Auth Domain (authDomain)</label>
+              <input type="text" id="fbAuthDomain" placeholder="proje-adi.firebaseapp.com" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Project ID (projectId)</label>
+              <input type="text" id="fbProjectId" placeholder="proje-adi" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Storage Bucket (storageBucket)</label>
+              <input type="text" id="fbStorageBucket" placeholder="proje-adi.appspot.com" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Messaging Sender ID</label>
+              <input type="text" id="fbMessagingSenderId" placeholder="1234567890" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">App ID (appId)</label>
+              <input type="text" id="fbAppId" placeholder="1:123456:web:abcdef" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-mono" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="saveFirebaseConfig()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+              <i class="fa-solid fa-plug mr-1.5"></i>Bulut Bağlantısını Kaydet ve Başlat
+            </button>
+            <button type="button" onclick="clearFirebaseConfig()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+              Bağlantıyı Sıfırla
+            </button>
+          </div>
+        </div>
+
+        <!-- Paylaşım Adımları Kutusu -->
+        <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-2.5 text-xs text-slate-700">
+          <h4 class="font-bold text-sm text-emerald-900 flex items-center gap-2">
+            <i class="fa-solid fa-share-nodes"></i>
+            <span>Site Sakinleriyle Nasıl Paylaşılır?</span>
+          </h4>
+          <ol class="list-decimal pl-4 space-y-1.5 leading-relaxed">
+            <li>Ücretsiz bir <strong>console.firebase.google.com</strong> projesi açıp <strong>Firestore Database</strong> (Test Mode) oluşturun ve yukarıdaki 6 bilgiyi kaydedin.</li>
+            <li>Bu <code>index.html</code> dosyasını <strong>app.netlify.com/drop</strong> veya <strong>tiiny.host</strong> sitesine sürükleyip bırakarak ücretsiz web linkinizi alın.</li>
+            <li>Oluşan linki sitenizin WhatsApp grubunda paylaşın; tüm sakinler uygulama indirmeden giriş yapabilir.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Alt Bilgi (Footer) -->
+  <footer class="py-5 text-center text-xs text-slate-400">
+    <p id="footerSiteText">Site Yönetimi • Dijital Site Sakini Portalı</p>
+  </footer>
+
+  <!-- ==================== MODALLAR ==================== -->
+
+  <!-- Modal 1: Blok / Daire Seçimi -->
+  <div id="unitModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base text-slate-800">Blok ve Daire Seçiniz</h3>
+        <button onclick="closeModal('unitModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Blok Seçimi</label>
+          <select id="modalBlockSelect" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Daire Numarası</label>
+          <select id="modalFlatSelect" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('unitModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">İptal</button>
+        <button onclick="confirmUnitSelection()" class="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Seçimi Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Yönetici Girişi -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-lock text-emerald-600"></i>
+          <span>Yönetici Girişi</span>
+        </h3>
+        <button onclick="closeModal('adminLoginModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="submitAdminLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Yönetici Şifresi</label>
+          <input type="password" id="adminPasswordInput" required placeholder="Şifrenizi giriniz" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Varsayılan ilk giriş şifresi: <code class="bg-slate-100 px-1 rounded text-slate-600">admin123</code></p>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition cursor-pointer">Giriş Yap</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Hızlı Site Adı Düzenleme -->
+  <div id="quickEditModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base text-slate-800">Site Adını Düzenle</h3>
+        <button onclick="closeModal('quickEditModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Site / Apartman Adı</label>
+          <input type="text" id="quickSiteNameInput" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Alt Başlık</label>
+          <input type="text" id="quickSubTitleInput" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('quickEditModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">İptal</button>
+        <button onclick="saveQuickSiteName()" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: KVKK Metni -->
+  <div id="kvkkModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="font-bold text-sm text-slate-800">KVKK Aydınlatma Metni</h3>
+        <button onclick="closeModal('kvkkModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p id="kvkkModalBody" class="text-xs text-slate-600 leading-relaxed max-h-64 overflow-y-auto"></p>
+      <div class="text-right pt-2">
+        <button onclick="closeModal('kvkkModal')" class="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-xl">Anladım</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirim Kutusu -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastText">İşlem başarılı</span>
+  </div>
+
+  <!-- Firebase SDK (İsteğe Bağlı Bulut Senkronizasyonu İçin) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    window.fbModules = { initializeApp, getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, query, orderBy };
+    if (typeof window.initCloudSync === 'function') {
+      window.initCloudSync();
+    }
+  </script>
+
+  <script>
+    // ==================== VARSAYILAN TEMİZ VERİ YAPISI ====================
+    const DEFAULT_SETTINGS = {
+      siteName: "Site Yönetimi",
+      subTitle: "Site Sakini Portalı",
+      themeColor: "#00a843",
+      announcement: "",
+      adminPassword: "admin123",
+      blocks: ["A Blok", "B Blok"],
+      flatsPerBlock: 20,
+      contacts: [],
+      bankName: "",
+      iban: "",
+      duesNote: "",
+      siteNotes: "Site yönetim bilgilerinizi Yönetici Paneli üzerinden güncelleyebilirsiniz.",
+      kvkkText: "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca; ad, soyad, blok/daire, iletişim bilgileri ile ilettiğiniz talep, fotoğraf ve ses kayıtları yalnızca site yönetimi tarafından talebinizin değerlendirilmesi, sonuçlandırılması ve tarafınıza bilgi verilmesi amacıyla işlenmektedir."
+    };
+
+    // İsterseniz Firebase bilgilerinizi doğrudan aşağıdaki nesnenin içine de yazabilirsiniz:
+    const EMBEDDED_FIREBASE_CONFIG = null;
+
+    let siteSettings = JSON.parse(localStorage.getItem('portal_settings')) || { ...DEFAULT_SETTINGS };
+    let reports = JSON.parse(localStorage.getItem('portal_reports')) || [];
+    let selectedUnit = JSON.parse(localStorage.getItem('portal_selected_unit')) || null;
+    let isAdmin = sessionStorage.getItem('portal_is_admin') === 'true';
+
+    let currentReportType = 'complaint';
+    let uploadedPhotoBase64 = null;
+    let recordedAudioBase64 = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let db = null;
+    let isCloudConnected = false;
+
+    // ==================== BAŞLATMA ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      applySettingsToUI();
+      populateUnitSelectors();
+      renderReportsList();
+      updateAdminUIState();
+      loadFirebaseInputs();
+      if (window.fbModules) initCloudSync();
+    });
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      icon.className = isError ? 'fa-solid fa-circle-exclamation text-rose-400' : 'fa-solid fa-circle-check text-emerald-400';
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // ==================== AYARLARI ARAYÜZE UYGULA ====================
+    function applySettingsToUI() {
+      document.title = `${siteSettings.siteName} - ${siteSettings.subTitle}`;
+      document.getElementById('headerSiteName').textContent = siteSettings.siteName || 'Site Yönetimi';
+      document.getElementById('headerSubTitle').textContent = siteSettings.subTitle || 'Site Sakini Portalı';
+      document.getElementById('footerSiteText').textContent = `${siteSettings.siteName} • Dijital Site Sakini Portalı`;
+
+      // Tema Rengi
+      const color = siteSettings.themeColor || '#00a843';
+      document.getElementById('mainHeader').style.backgroundColor = color;
+      document.getElementById('submitReportBtn').style.backgroundColor = color;
+
+      // Duyuru Bandı
+      const banner = document.getElementById('announcementBanner');
+      if (siteSettings.announcement && siteSettings.announcement.trim() !== '') {
+        document.getElementById('announcementText').textContent = siteSettings.announcement;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Seçili Daire Etiketi
+      document.getElementById('selectedUnitLabel').textContent = selectedUnit
+        ? `${selectedUnit.block} - Daire ${selectedUnit.flat}`
+        : 'Blok / Daire Seçiniz';
+
+      // İletişim Rehberi (Form İçi Akordeon & Site Bilgileri Sekmesi)
+      renderContacts();
+
+      // Banka & Aidat Bilgileri
+      const bankBox = document.getElementById('bankInfoBox');
+      if (siteSettings.bankName || siteSettings.iban || siteSettings.duesNote) {
+        bankBox.innerHTML = `
+          ${siteSettings.bankName ? `<p><strong class="text-slate-700">Banka / Alıcı:</strong> ${escapeHtml(siteSettings.bankName)}</p>` : ''}
+          ${siteSettings.iban ? `<div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono text-xs"><span>${escapeHtml(siteSettings.iban)}</span><button type="button" onclick="copyText('${escapeHtml(siteSettings.iban)}')" class="text-emerald-600 font-sans font-bold hover:underline ml-2">Kopyala</button></div>` : ''}
+          ${siteSettings.duesNote ? `<p class="text-xs text-slate-500 pt-1">${escapeHtml(siteSettings.duesNote)}</p>` : ''}
+        `;
+      } else {
+        bankBox.innerHTML = `<p class="text-xs text-slate-400 italic">Henüz banka veya aidat bilgisi eklenmemiş.</p>`;
+      }
+
+      // Site Notları
+      document.getElementById('siteNotesBox').textContent = siteSettings.siteNotes || 'Henüz site notu eklenmemiş.';
+      document.getElementById('kvkkModalBody').textContent = siteSettings.kvkkText || DEFAULT_SETTINGS.kvkkText;
+
+      // Yönetici Formlarını Doldur
+      document.getElementById('cfgSiteName').value = siteSettings.siteName || '';
+      document.getElementById('cfgSubTitle').value = siteSettings.subTitle || '';
+      document.getElementById('cfgThemeColor').value = color;
+      document.getElementById('cfgAnnouncement').value = siteSettings.announcement || '';
+      document.getElementById('cfgAdminPass').value = siteSettings.adminPassword || 'admin123';
+      document.getElementById('cfgKvkkText').value = siteSettings.kvkkText || DEFAULT_SETTINGS.kvkkText;
+      document.getElementById('cfgBlocks').value = (siteSettings.blocks || []).join(', ');
+      document.getElementById('cfgFlatsPerBlock').value = siteSettings.flatsPerBlock || 20;
+      document.getElementById('cfgBankName').value = siteSettings.bankName || '';
+      document.getElementById('cfgIban').value = siteSettings.iban || '';
+      document.getElementById('cfgDuesNote').value = siteSettings.duesNote || '';
+      document.getElementById('cfgSiteNotes').value = siteSettings.siteNotes || '';
+    }
+
+    function renderContacts() {
+      const contacts = siteSettings.contacts || [];
+      const quickList = document.getElementById('quickContactsList');
+      const infoGrid = document.getElementById('infoContactsGrid');
+      const adminList = document.getElementById('adminContactsList');
+
+      if (contacts.length === 0) {
+        quickList.innerHTML = `<p class="text-slate-400 italic">Henüz iletişim bilgisi eklenmemiş.</p>`;
+        infoGrid.innerHTML = `<p class="text-xs text-slate-400 italic col-span-full">Henüz yönetim iletişim bilgisi eklenmemiş.</p>`;
+        adminList.innerHTML = `<p class="text-[11px] text-slate-400 italic">Kayıtlı görevli bulunmuyor.</p>`;
+        return;
+      }
+
+      quickList.innerHTML = contacts.map(c => `
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+          <div>
+            <span class="font-bold text-slate-700">${escapeHtml(c.role)}:</span>
+            <span class="text-slate-600">${escapeHtml(c.name)}</span>
+          </div>
+          <a href="tel:${escapeHtml(c.phone)}" class="text-emerald-600 font-semibold hover:underline">${escapeHtml(c.phone)}</a>
+        </div>
+      `).join('');
+
+      infoGrid.innerHTML = contacts.map(c => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-emerald-700 uppercase">${escapeHtml(c.role)}</p>
+            <p class="font-bold text-sm text-slate-800">${escapeHtml(c.name)}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(c.phone)}</p>
+          </div>
+          <a href="tel:${escapeHtml(c.phone)}" class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
+            <i class="fa-solid fa-phone text-xs"></i>
+          </a>
+        </div>
+      `).join('');
+
+      adminList.innerHTML = contacts.map((c, idx) => `
+        <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
+          <span><strong>${escapeHtml(c.role)}</strong> - ${escapeHtml(c.name)} (${escapeHtml(c.phone)})</span>
+          <button type="button" onclick="removeContactPerson(${idx})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join('');
+    }
+
+    // ==================== SEKMELER & MODALLAR ====================
+    function switchTab(tabName) {
+      ['new', 'track', 'info', 'admin'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) {
+          btn.classList.remove('border-white', 'text-white', 'font-semibold');
+          btn.classList.add('border-transparent', 'text-white/80', 'font-medium');
+        }
+      });
+
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-transparent', 'text-white/80', 'font-medium');
+        activeBtn.classList.add('border-white', 'text-white', 'font-semibold');
+      }
+
+      if (tabName === 'track') renderReportsList();
+      if (tabName === 'admin') renderAdminReports();
+    }
+
+    function switchAdminSubTab(sub) {
+      ['requests', 'general', 'units', 'info', 'cloud'].forEach(s => {
+        document.getElementById(`admin-panel-${s}`).classList.add('hidden');
+        const btn = document.getElementById(`asub-${s}`);
+        btn.classList.remove('bg-slate-900', 'text-white');
+        btn.classList.add('text-slate-600');
+      });
+      document.getElementById(`admin-panel-${sub}`).classList.remove('hidden');
+      const active = document.getElementById(`asub-${sub}`);
+      active.classList.remove('text-slate-600');
+      active.classList.add('bg-slate-900', 'text-white');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openKvkkModal() { openModal('kvkkModal'); }
+
+    function toggleAccordion(id) {
+      const el = document.getElementById(id);
+      const icon = document.getElementById(`${id}Icon`);
+      el.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180');
+    }
+
+    // ==================== BLOK / DAİRE SEÇİMİ ====================
+    function populateUnitSelectors() {
+      const blockSel = document.getElementById('modalBlockSelect');
+      const flatSel = document.getElementById('modalFlatSelect');
+      const blocks = siteSettings.blocks && siteSettings.blocks.length ? siteSettings.blocks : ['A Blok'];
+      const count = parseInt(siteSettings.flatsPerBlock) || 20;
+
+      blockSel.innerHTML = blocks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      let flatsHtml = '';
+      for (let i = 1; i <= count; i++) {
+        flatsHtml += `<option value="${i}">Daire ${i}</option>`;
+      }
+      flatSel.innerHTML = flatsHtml;
+
+      if (selectedUnit) {
+        blockSel.value = selectedUnit.block;
+        flatSel.value = selectedUnit.flat;
+      }
+    }
+
+    function openUnitModal() {
+      populateUnitSelectors();
+      openModal('unitModal');
+    }
+
+    function confirmUnitSelection() {
+      const block = document.getElementById('modalBlockSelect').value;
+      const flat = document.getElementById('modalFlatSelect').value;
+      selectedUnit = { block, flat };
+      localStorage.setItem('portal_selected_unit', JSON.stringify(selectedUnit));
+      document.getElementById('selectedUnitLabel').textContent = `${block} - Daire ${flat}`;
+      closeModal('unitModal');
+      showToast(`${block} - Daire ${flat} seçildi`);
+    }
+
+    // ==================== FORM İŞLEMLERİ (FOTOĞRAF & SES) ====================
+    function setReportType(type) {
+      currentReportType = type;
+      const cBtn = document.getElementById('typeComplaintBtn');
+      const rBtn = document.getElementById('typeRequestBtn');
+      if (type === 'complaint') {
+        cBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 text-rose-600 border border-rose-200 shadow-xs transition cursor-pointer';
+        rBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 border border-transparent transition cursor-pointer';
+      } else {
+        rBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs transition cursor-pointer';
+        cBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 border border-transparent transition cursor-pointer';
+      }
+    }
+
+    function updateCharCount() {
+      const len = document.getElementById('messageInput').value.length;
+      document.getElementById('charCounter').textContent = `${len} / 1000`;
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        // Görseli veritabanı dostu boyuta sıkıştır
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          uploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('photoPreviewImg').src = uploadedPhotoBase64;
+          document.getElementById('photoFileName').textContent = file.name;
+          document.getElementById('photoPreviewBox').classList.remove('hidden');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePhoto() {
+      uploadedPhotoBase64 = null;
+      document.getElementById('photoInput').value = '';
+      document.getElementById('photoPreviewBox').classList.add('hidden');
+    }
+
+    async function toggleAudioRecording() {
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              recordedAudioBase64 = reader.result;
+              const player = document.getElementById('audioPlayer');
+              player.src = recordedAudioBase64;
+              document.getElementById('audioPreviewWrap').classList.remove('hidden');
+              document.getElementById('recordingStatus').textContent = 'Ses kaydı hazır';
+            };
+            reader.readAsDataURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          document.getElementById('recordBtn').classList.add('recording-pulse');
+          document.getElementById('recordBtnText').textContent = 'Durdur';
+          document.getElementById('recordingStatus').textContent = 'Kaydediliyor...';
+        } catch (err) {
+          showToast('Mikrofon izni verilmedi veya cihaz desteklemiyor.', true);
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        document.getElementById('recordBtn').classList.remove('recording-pulse');
+        document.getElementById('recordBtnText').textContent = 'Ses';
+      }
+    }
+
+    function clearAudioRecording() {
+      recordedAudioBase64 = null;
+      document.getElementById('audioPlayer').src = '';
+      document.getElementById('audioPreviewWrap').classList.add('hidden');
+      document.getElementById('recordingStatus').textContent = 'Sesli mesaj ekleyebilirsiniz';
+    }
+
+    function handleHumanVerify(cb) {
+      document.getElementById('humanVerifyText').textContent = cb.checked
+        ? 'Doğrulandı ✓'
+        : 'Gerçek kişi olduğunuzu doğrulayın';
+    }
+
+    async function submitReport(e) {
+      e.preventDefault();
+      if (!selectedUnit) {
+        openUnitModal();
+        showToast('Lütfen önce Blok ve Daire seçiniz.', true);
+        return;
+      }
+      if (!document.getElementById('humanCheck').checked) {
+        showToast('Lütfen gerçek kişi doğrulamasını işaretleyin.', true);
+        return;
+      }
+
+      const trackingCode = 'TLP-' + Math.floor(100000 + Math.random() * 900000);
+      const newReport = {
+        id: Date.now().toString(),
+        trackingCode,
+        type: currentReportType,
+        unit: `${selectedUnit.block} - Daire ${selectedUnit.flat}`,
+        fullName: document.getElementById('fullNameInput').value.trim(),
+        phone: document.getElementById('phoneInput').value.trim(),
+        message: document.getElementById('messageInput').value.trim(),
+        photo: uploadedPhotoBase64 || null,
+        audio: recordedAudioBase64 || null,
+        status: 'Beklemede',
+        adminReply: '',
+        createdAt: new Date().toLocaleString('tr-TR')
+      };
+
+      if (isCloudConnected && db && window.fbModules) {
+        try {
+          const { collection, addDoc } = window.fbModules;
+          await addDoc(collection(db, 'reports'), newReport);
+        } catch (err) {
+          showToast('Bulut kaydı hatası, yerel kaydedildi.', true);
+          reports.unshift(newReport);
+          localStorage.setItem('portal_reports', JSON.stringify(reports));
+        }
+      } else {
+        reports.unshift(newReport);
+        localStorage.setItem('portal_reports', JSON.stringify(reports));
+      }
+
+      // Formu sıfırla
+      document.getElementById('reportForm').reset();
+      updateCharCount();
+      removePhoto();
+      clearAudioRecording();
+      handleHumanVerify({ checked: false });
+      renderReportsList();
+      showToast(`Bildiriminiz alındı! Takip No: ${trackingCode}`);
+      switchTab('track');
+    }
+
+    // ==================== TALEP LİSTESİ & YÖNETİCİ İŞLEMLERİ ====================
+    function renderReportsList() {
+      const container = document.getElementById('reportsListContainer');
+      const term = (document.getElementById('trackSearchInput')?.value || '').toLowerCase();
+      const badge = document.getElementById('trackCountBadge');
+
+      if (reports.length > 0) {
+        badge.textContent = reports.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const filtered = reports.filter(r =>
+        (r.trackingCode || '').toLowerCase().includes(term) ||
+        (r.fullName || '').toLowerCase().includes(term) ||
+        (r.unit || '').toLowerCase().includes(term) ||
+        (r.message || '').toLowerCase().includes(term)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 text-slate-400">
+            <i class="fa-regular fa-folder-open text-3xl mb-2"></i>
+            <p class="text-sm font-medium text-slate-600">Henüz kayıtlı bildirim bulunmuyor</p>
+            <p class="text-xs mt-1">Yeni Bildirim sekmesinden ilk talebinizi oluşturabilirsiniz.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => {
+        const statusColor = r.status === 'Çözüldü'
+          ? 'bg-emerald-100 text-emerald-700'
+          : r.status === 'İnceleniyor'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-slate-100 text-slate-700';
+
+        const typeBadge = r.type === 'complaint'
+          ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600">Şikayet</span>'
+          : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-50 text-sky-600">Öneri / Talep</span>';
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(r.trackingCode)}</span>
+                ${typeBadge}
+                <span class="text-xs font-semibold text-slate-700">${escapeHtml(r.unit)}</span>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusColor}">${escapeHtml(r.status)}</span>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(r.message)}</p>
+
+            ${r.photo ? `<img src="${r.photo}" alt="Ek Görsel" class="max-h-48 rounded-xl border border-slate-200 object-cover" />` : ''}
+            ${r.audio ? `<audio controls src="${r.audio}" class="h-8 w-full max-w-xs"></audio>` : ''}
+
+            ${r.adminReply ? `
+              <div class="bg-emerald-50 border-l-4 border-emerald-500 p-3 rounded-r-xl text-xs text-emerald-900">
+                <p class="font-bold mb-0.5"><i class="fa-solid fa-reply mr-1"></i>Yönetim Yanıtı:</p>
+                <p>${escapeHtml(r.adminReply)}</p>
+              </div>
+            ` : ''}
+
+            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100">
+              <span>${escapeHtml(r.fullName)}</span>
+              <span>${escapeHtml(r.createdAt)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAdminReports() {
+      const container = document.getElementById('adminReportsContainer');
+      if (reports.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-xs text-slate-400">Henüz gelen talep veya şikayet bulunmuyor.</div>`;
+        return;
+      }
+
+      container.innerHTML = reports.map((r, index) => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div>
+              <span class="font-mono text-xs font-bold text-slate-600">${escapeHtml(r.trackingCode)}</span>
+              <span class="mx-1.5 text-slate-300">•</span>
+              <strong class="text-xs sm:text-sm text-slate-800">${escapeHtml(r.unit)}</strong>
+              <span class="text-xs text-slate-500">(${escapeHtml(r.fullName)} ${r.phone ? '- ' + escapeHtml(r.phone) : ''})</span>
+            </div>
+            <span class="text-[11px] text-slate-400">${escapeHtml(r.createdAt)}</span>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-700">${escapeHtml(r.message)}</p>
+          ${r.photo ? `<img src="${r.photo}" class="max-h-44 rounded-xl border border-slate-200" />` : ''}
+          ${r.audio ? `<audio controls src="${r.audio}" class="h-8 w-full max-w-xs"></audio>` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+            <select id="status-sel-${index}" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="Beklemede" ${r.status === 'Beklemede' ? 'selected' : ''}>Beklemede</option>
+              <option value="İnceleniyor" ${r.status === 'İnceleniyor' ? 'selected' : ''}>İnceleniyor</option>
+              <option value="Çözüldü" ${r.status === 'Çözüldü' ? 'selected' : ''}>Çözüldü</option>
+            </select>
+            <input type="text" id="reply-inp-${index}" value="${escapeHtml(r.adminReply || '')}" placeholder="Site sakinine yanıt yazın..." class="sm:col-span-2 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="deleteReportItem(${index})" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer">Sil</button>
+            <button type="button" onclick="updateReportItem(${index})" class="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition cursor-pointer">Durumu Kaydet</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function updateReportItem(index) {
+      const item = reports[index];
+      if (!item) return;
+      const newStatus = document.getElementById(`status-sel-${index}`).value;
+      const newReply = document.getElementById(`reply-inp-${index}`).value.trim();
+
+      item.status = newStatus;
+      item.adminReply = newReply;
+
+      if (isCloudConnected && db && item.docId && window.fbModules) {
+        const { doc, updateDoc } = window.fbModules;
+        await updateDoc(doc(db, 'reports', item.docId), { status: newStatus, adminReply: newReply });
+      } else {
+        localStorage.setItem('portal_reports', JSON.stringify(reports));
+        renderReportsList();
+      }
+      showToast('Talep durumu güncellendi');
+    }
+
+    async function deleteReportItem(index) {
+      const item = reports[index];
+      if (!item) return;
+      if (isCloudConnected && db && item.docId && window.fbModules) {
+        const { doc, deleteDoc } = window.fbModules;
+        await deleteDoc(doc(db, 'reports', item.docId));
+      } else {
+        reports.splice(index, 1);
+        localStorage.setItem('portal_reports', JSON.stringify(reports));
+        renderAdminReports();
+        renderReportsList();
+      }
+      showToast('Kayıt silindi');
+    }
+
+    // ==================== YÖNETİCİ GİRİŞİ & AYAR KAYDETME ====================
+    function handleAdminHeaderClick() {
+      if (isAdmin) {
+        switchTab('admin');
+      } else {
+        openModal('adminLoginModal');
+      }
+    }
+
+    function submitAdminLogin(e) {
+      e.preventDefault();
+      const pass = document.getElementById('adminPasswordInput').value;
+      if (pass === (siteSettings.adminPassword || 'admin123')) {
+        isAdmin = true;
+        sessionStorage.setItem('portal_is_admin', 'true');
+        closeModal('adminLoginModal');
+        document.getElementById('adminPasswordInput').value = '';
+        updateAdminUIState();
+        switchTab('admin');
+        showToast('Yönetici girişi başarılı');
+      } else {
+        showToast('Hatalı yönetici şifresi!', true);
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      sessionStorage.removeItem('portal_is_admin');
+      updateAdminUIState();
+      switchTab('new');
+      showToast('Yönetici oturumu kapatıldı');
+    }
+
+    function updateAdminUIState() {
+      const adminTab = document.getElementById('tab-admin');
+      const quickEditBtn = document.getElementById('quickEditNameBtn');
+      const adminBtnText = document.getElementById('adminBtnText');
+      const syncBar = document.getElementById('syncStatusBar');
+
+      if (isAdmin) {
+        adminTab.classList.remove('hidden');
+        quickEditBtn.classList.remove('hidden');
+        adminBtnText.textContent = 'Panel';
+        syncBar.classList.remove('hidden');
+      } else {
+        adminTab.classList.add('hidden');
+        quickEditBtn.classList.add('hidden');
+        adminBtnText.textContent = 'Yönetici Girişi';
+        if (!isCloudConnected) syncBar.classList.add('hidden');
+      }
+    }
+
+    function openQuickEditModal() {
+      document.getElementById('quickSiteNameInput').value = siteSettings.siteName || '';
+      document.getElementById('quickSubTitleInput').value = siteSettings.subTitle || '';
+      openModal('quickEditModal');
+    }
+
+    async function saveQuickSiteName() {
+      siteSettings.siteName = document.getElementById('quickSiteNameInput').value.trim() || 'Site Yönetimi';
+      siteSettings.subTitle = document.getElementById('quickSubTitleInput').value.trim() || 'Site Sakini Portalı';
+      await persistSettings();
+      closeModal('quickEditModal');
+      showToast('Site adı güncellendi');
+    }
+
+    function livePreviewSiteName() {
+      const name = document.getElementById('cfgSiteName').value.trim() || 'Site Yönetimi';
+      const sub = document.getElementById('cfgSubTitle').value.trim() || 'Site Sakini Portalı';
+      document.getElementById('headerSiteName').textContent = name;
+      document.getElementById('headerSubTitle').textContent = sub;
+    }
+
+    function selectThemeColor(color) {
+      document.getElementById('cfgThemeColor').value = color;
+      document.getElementById('mainHeader').style.backgroundColor = color;
+      document.getElementById('submitReportBtn').style.backgroundColor = color;
+    }
+
+    async function saveGeneralSettings() {
+      siteSettings.siteName = document.getElementById('cfgSiteName').value.trim() || 'Site Yönetimi';
+      siteSettings.subTitle = document.getElementById('cfgSubTitle').value.trim() || 'Site Sakini Portalı';
+      siteSettings.themeColor = document.getElementById('cfgThemeColor').value;
+      siteSettings.announcement = document.getElementById('cfgAnnouncement').value.trim();
+      siteSettings.adminPassword = document.getElementById('cfgAdminPass').value.trim() || 'admin123';
+      siteSettings.kvkkText = document.getElementById('cfgKvkkText').value.trim();
+      await persistSettings();
+      showToast('Genel ve tema ayarları kaydedildi');
+    }
+
+    async function saveUnitsSettings() {
+      const rawBlocks = document.getElementById('cfgBlocks').value;
+      const blocks = rawBlocks.split(',').map(b => b.trim()).filter(Boolean);
+      siteSettings.blocks = blocks.length ? blocks : ['A Blok'];
+      siteSettings.flatsPerBlock = parseInt(document.getElementById('cfgFlatsPerBlock').value) || 20;
+      await persistSettings();
+      populateUnitSelectors();
+      showToast('Blok ve daire bilgileri güncellendi');
+    }
+
+    function addContactPerson() {
+      const role = document.getElementById('newContactRole').value.trim();
+      const name = document.getElementById('newContactName').value.trim();
+      const phone = document.getElementById('newContactPhone').value.trim();
+      if (!role || !name || !phone) {
+        showToast('Lütfen görev, ad ve telefon alanlarını doldurun.', true);
+        return;
+      }
+      siteSettings.contacts = siteSettings.contacts || [];
+      siteSettings.contacts.push({ role, name, phone });
+      document.getElementById('newContactRole').value = '';
+      document.getElementById('newContactName').value = '';
+      document.getElementById('newContactPhone').value = '';
+      renderContacts();
+    }
+
+    function removeContactPerson(idx) {
+      siteSettings.contacts.splice(idx, 1);
+      renderContacts();
+    }
+
+    async function saveSiteInfoSettings() {
+      siteSettings.bankName = document.getElementById('cfgBankName').value.trim();
+      siteSettings.iban = document.getElementById('cfgIban').value.trim();
+      siteSettings.duesNote = document.getElementById('cfgDuesNote').value.trim();
+      siteSettings.siteNotes = document.getElementById('cfgSiteNotes').value.trim();
+      await persistSettings();
+      showToast('Site bilgileri ve rehber kaydedildi');
+    }
+
+    async function persistSettings() {
+      localStorage.setItem('portal_settings', JSON.stringify(siteSettings));
+      applySettingsToUI();
+      if (isCloudConnected && db && window.fbModules) {
+        try {
+          const { doc, setDoc } = window.fbModules;
+          await setDoc(doc(db, 'config', 'siteSettings'), siteSettings);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    }
+
+    // ==================== BULUT (FIREBASE) SENKRONİZASYONU ====================
+    function getSavedFirebaseConfig() {
+      if (EMBEDDED_FIREBASE_CONFIG) return EMBEDDED_FIREBASE_CONFIG;
+      const saved = localStorage.getItem('portal_firebase_config');
+      return saved ? JSON.parse(saved) : null;
+    }
+
+    function loadFirebaseInputs() {
+      const cfg = getSavedFirebaseConfig();
+      if (!cfg) return;
+      document.getElementById('fbApiKey').value = cfg.apiKey || '';
+      document.getElementById('fbAuthDomain').value = cfg.authDomain || '';
+      document.getElementById('fbProjectId').value = cfg.projectId || '';
+      document.getElementById('fbStorageBucket').value = cfg.storageBucket || '';
+      document.getElementById('fbMessagingSenderId').value = cfg.messagingSenderId || '';
+      document.getElementById('fbAppId').value = cfg.appId || '';
+    }
+
+    function saveFirebaseConfig() {
+      const cfg = {
+        apiKey: document.getElementById('fbApiKey').value.trim(),
+        authDomain: document.getElementById('fbAuthDomain').value.trim(),
+        projectId: document.getElementById('fbProjectId').value.trim(),
+        storageBucket: document.getElementById('fbStorageBucket').value.trim(),
+        messagingSenderId: document.getElementById('fbMessagingSenderId').value.trim(),
+        appId: document.getElementById('fbAppId').value.trim()
+      };
+      if (!cfg.apiKey || !cfg.projectId) {
+        showToast('Lütfen en az API Key ve Project ID alanlarını doldurun.', true);
+        return;
+      }
+      localStorage.setItem('portal_firebase_config', JSON.stringify(cfg));
+      initCloudSync();
+      showToast('Bulut bağlantısı başlatıldı');
+    }
+
+    function clearFirebaseConfig() {
+      localStorage.removeItem('portal_firebase_config');
+      isCloudConnected = false;
+      document.getElementById('cloudBadge').textContent = 'Bağlı Değil';
+      document.getElementById('cloudBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700';
+      document.getElementById('syncDot').className = 'w-2 h-2 rounded-full bg-amber-400';
+      document.getElementById('syncStatusText').textContent = 'Yerel Mod (Sadece bu cihazda saklanır)';
+      showToast('Bulut bağlantısı sıfırlandı');
+    }
+
+    window.initCloudSync = function() {
+      const cfg = getSavedFirebaseConfig();
+      if (!cfg || !window.fbModules) return;
+      try {
+        const { initializeApp, getFirestore, doc, onSnapshot, collection, query, orderBy } = window.fbModules;
+        const app = initializeApp(cfg);
+        db = getFirestore(app);
+        isCloudConnected = true;
+
+        document.getElementById('cloudBadge').textContent = 'Canlı Bağlı ✓';
+        document.getElementById('cloudBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+        document.getElementById('syncStatusBar').classList.remove('hidden');
+        document.getElementById('syncDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+        document.getElementById('syncStatusText').textContent = 'Bulut Senkronizasyonu Aktif (Tüm cihazlarla canlı eşitleniyor)';
+
+        // Ayarları canlı dinle
+        onSnapshot(doc(db, 'config', 'siteSettings'), (snap) => {
+          if (snap.exists()) {
+            siteSettings = { ...DEFAULT_SETTINGS, ...snap.data() };
+            localStorage.setItem('portal_settings', JSON.stringify(siteSettings));
+            applySettingsToUI();
+            populateUnitSelectors();
+          }
+        });
+
+        // Talepleri canlı dinle
+        const q = query(collection(db, 'reports'), orderBy('id', 'desc'));
+        onSnapshot(q, (snapshot) => {
+          reports = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }));
+          localStorage.setItem('portal_reports', JSON.stringify(reports));
+          renderReportsList();
+          if (isAdmin) renderAdminReports();
+        });
+      } catch (err) {
+        console.error('Firebase bağlantı hatası:', err);
+        showToast('Bulut bağlantısı kurulamadı. Bilgileri kontrol edin.', true);
+      }
+    };
+
+    // ==================== YARDIMCI FONKSİYONLAR ====================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt);
+      showToast('Panoya kopyalandı');
+    }
+  </script>
+</body>
+</html>
